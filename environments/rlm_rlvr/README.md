@@ -1,6 +1,6 @@
 # rlm_rlvr
 
-The RLVR environment used in the thesis *Training Cost-Aware Recursive Language Models with Reinforcement Learning*. Training code and configs: [github.com/lsteno/prime_run](https://github.com/lsteno/prime_run).
+The RLVR environment used in the thesis *Training Cost-Aware Recursive Language Models with Reinforcement Learning*. Training code and configs: [github.com/lsteno/rlm-rlvr](https://github.com/lsteno/rlm-rlvr).
 
 ### Overview
 - **Environment ID**: `rlm_rlvr`

@@ -94,8 +94,8 @@ Training was run on a single node with 8x A100 80GB GPUs: 4 GPUs serve vLLM
 rollout replicas and 4 run the trainer.
 
 ```bash
-git clone https://github.com/lsteno/prime_run.git
-cd prime_run/prime-rl
+git clone https://github.com/lsteno/rlm-rlvr.git
+cd rlm-rlvr/prime-rl
 uv sync
 uv pip install -e ../environments/rlm_rlvr
 ```

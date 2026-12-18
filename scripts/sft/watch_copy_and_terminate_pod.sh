@@ -11,7 +11,7 @@ set -euo pipefail
 POD_HOST="${POD_HOST:?set POD_HOST, e.g. ubuntu@<pod-ip>}"
 POD_ID="${POD_ID:-}"
 # Repo checkout on the pod, relative to the remote user's home directory.
-REMOTE_ROOT="${REMOTE_ROOT:-prime_run}"
+REMOTE_ROOT="${REMOTE_ROOT:-rlm-rlvr}"
 REMOTE_OUTPUT_DIR="${REMOTE_OUTPUT_DIR:-${REMOTE_ROOT}/outputs/rlm-rlvr-sft-curated-v2-qwen3-4b-instruct-8xrtx6000ada-cat-cp4}"
 REMOTE_LOG="${REMOTE_LOG:-${REMOTE_ROOT}/outputs/run_logs/sft_curated_v2_cat_cp4_full.log}"
 REMOTE_CONFIG="${REMOTE_CONFIG:-${REMOTE_ROOT}/configs/exploratory/sft/local_8xrtx6000ada_48gb_qwen3_4b_instruct_curated_v2.toml}"
