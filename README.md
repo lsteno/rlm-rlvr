@@ -111,13 +111,6 @@ Put the credentials in a `.env` file at the repo root (git-ignored):
 
 ## Reproducing the thesis
 
-> **Code version.** `main` has some changes made after the thesis was
-> submitted. The generated LoRA configs now send plain `llm_query` subcalls to
-> the root policy instead of Gemini Flash-Lite, and the environment can
-> optionally train on subcalls. The exact code and configs used in the thesis
-> are at the `thesis` tag (`git checkout thesis`). That snapshot still uses the
-> old directory layout (`configs/rlm_rlvr/...`, `scripts/rlm_*`).
-
 **1. Data.** Build the balanced 35/40/25 split (aggregation / deep research /
 long code) from `lsteno/BEEG-agents`:
 

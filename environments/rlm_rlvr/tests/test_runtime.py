@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import signal
 import threading
 import time
 from types import SimpleNamespace
@@ -374,7 +373,7 @@ def test_vertex_generate_uses_usage_metadata_and_includes_thinking_tokens(monkey
             )
 
     session = object.__new__(VertexGeminiSession)
-    session.model_name = "gemini-3-flash-preview"
+    session.model_name = "gemini-3.1-flash-lite"
     session.client = SimpleNamespace(models=_FakeModels())
     session.tokenizer = _FakeTokenizer()
     session.thinking_level = "medium"
@@ -393,7 +392,7 @@ def test_vertex_generate_uses_usage_metadata_and_includes_thinking_tokens(monkey
     assert payload.prompt_token_count == 17
     assert payload.completion_token_count == 14
     call = session.client.models.calls[0]
-    assert call["model"] == "gemini-3-flash-preview"
+    assert call["model"] == "gemini-3.1-flash-lite"
     assert call["config"].kwargs["thinking_config"].thinking_level == "medium"
 
 
@@ -440,7 +439,7 @@ def test_vertex_plain_subcall_retries_transient_errors(monkeypatch) -> None:
             )
 
     session = object.__new__(VertexGeminiSession)
-    session.model_name = "gemini-3-flash-preview"
+    session.model_name = "gemini-3.1-flash-lite"
     session.client = SimpleNamespace(models=_FakeModels())
     session.tokenizer = _FakeTokenizer()
     session.thinking_level = "medium"
@@ -488,7 +487,7 @@ def test_vertex_generate_falls_back_to_tokenizer_counts_when_usage_is_missing(mo
             return SimpleNamespace(text="ok")
 
     session = object.__new__(VertexGeminiSession)
-    session.model_name = "gemini-3-flash-preview"
+    session.model_name = "gemini-3.1-flash-lite"
     session.client = SimpleNamespace(models=_FakeModels())
     session.tokenizer = _FakeTokenizer()
     session.thinking_level = "medium"
@@ -541,7 +540,7 @@ def test_vertex_generate_retries_empty_responses(monkeypatch) -> None:
             return SimpleNamespace(text="ok", usage_metadata=SimpleNamespace(prompt_token_count=6, total_token_count=10))
 
     session = object.__new__(VertexGeminiSession)
-    session.model_name = "gemini-3-flash-preview"
+    session.model_name = "gemini-3.1-flash-lite"
     session.client = SimpleNamespace(models=_FakeModels())
     session.tokenizer = _FakeTokenizer()
     session.thinking_level = "medium"
@@ -602,7 +601,7 @@ def test_vertex_generate_marks_empty_response_exhaustion(monkeypatch) -> None:
             return SimpleNamespace(text="")
 
     session = object.__new__(VertexGeminiSession)
-    session.model_name = "gemini-3-flash-preview"
+    session.model_name = "gemini-3.1-flash-lite"
     session.client = SimpleNamespace(models=_FakeModels())
     session.tokenizer = _FakeTokenizer()
     session.thinking_level = "medium"
@@ -667,7 +666,7 @@ def test_setup_state_creates_separate_vertex_plain_llm_session(monkeypatch) -> N
     environment.runtime_config = RuntimeConfig(
         prompt_variant=DEFAULT_PROMPT_VARIANT,
         llm_subcall_provider="vertex",
-        llm_subcall_model="gemini-3-flash-preview",
+        llm_subcall_model="gemini-3.1-flash-lite",
         llm_subcall_vertex_project="test-project",
         llm_subcall_vertex_location="global",
         llm_subcall_thinking_level="medium",
@@ -691,40 +690,11 @@ def test_setup_state_creates_separate_vertex_plain_llm_session(monkeypatch) -> N
     assert plain_session is not local_session
     assert local_session.kwargs["model_name"] == "local-training-model"
     assert local_session.kwargs["enable_vllm_extra_body"] is False
-    assert plain_session.kwargs["model_name"] == "gemini-3-flash-preview"
+    assert plain_session.kwargs["model_name"] == "gemini-3.1-flash-lite"
     assert plain_session.kwargs["project"] == "test-project"
     assert plain_session.kwargs["location"] == "global"
     assert plain_session.kwargs["thinking_level"] == "medium"
     assert plain_session.kwargs["empty_response_max_attempts"] == 3
-
-
-def test_setup_state_reuses_root_policy_for_plain_llm_subcalls_by_default(monkeypatch) -> None:
-    import rlm_rlvr.env as env_module
-
-    monkeypatch.setattr(env_module, "SyncInferenceSession", _FakeSyncInferenceSession)
-    monkeypatch.setattr(env_module, "VertexGeminiSession", _FakeVertexGeminiSession)
-    environment = object.__new__(RLMRLVREnv)
-    environment.runtime_config = RuntimeConfig(
-        prompt_variant=DEFAULT_PROMPT_VARIANT,
-        llm_subcall_provider="vertex",
-        llm_subcall_model=None,
-    )
-    environment.efficiency_penalty_coef = 0.02
-    state = {
-        "client": AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY"),
-        "model": "local-training-model",
-        "info": {
-            "context": "alpha beta gamma",
-            "question": "What is in the context?",
-        },
-        "sampling_args": {},
-    }
-
-    updated = asyncio.run(environment.setup_state(state))
-
-    assert updated["_plain_llm_session"] is updated["_sync_session"]
-    assert updated["_plain_llm_session"].kwargs["model_name"] == "local-training-model"
-    assert updated["llm_subcall_session_source"] == "root_policy"
 
 
 def test_setup_state_enables_retries_for_openai_compatible_plain_llm_session(monkeypatch) -> None:
@@ -1105,67 +1075,6 @@ def test_plain_query_batch_runs_in_parallel() -> None:
     assert elapsed < 0.13
 
 
-def test_threaded_plain_query_batch_interrupt_does_not_wait_for_worker_shutdown() -> None:
-    class _BatchInterrupt(TimeoutError):
-        pass
-
-    runtime = RecursiveRuntime(
-        _runtime_state(_sync_session=SimpleNamespace(model_name="fake-model")),
-        RuntimeConfig(max_prompt_tokens=4096, live_trace_dir=None),
-    )
-    worker_started = threading.Event()
-    release_worker = threading.Event()
-
-    def fake_plain_query(prompt: str, model: str | None = None, consume_budget: bool = True) -> dict[str, object]:
-        del model, consume_budget
-        worker_started.set()
-        release_worker.wait(timeout=0.6)
-        return {
-            "prompt": prompt,
-            "model": "fake-model",
-            "response": f"response:{prompt}",
-            "kind": "plain_query",
-            "depth": 1,
-            "execution_time": 0.01,
-        }
-
-    def raise_timeout(signum, frame):
-        del signum, frame
-        raise _BatchInterrupt("batch interrupted")
-
-    runtime._plain_query = fake_plain_query  # type: ignore[method-assign]
-    previous_handler = signal.getsignal(signal.SIGALRM)
-    previous_timer = signal.getitimer(signal.ITIMER_REAL)
-    start = time.perf_counter()
-
-    try:
-        signal.signal(signal.SIGALRM, raise_timeout)
-        signal.setitimer(signal.ITIMER_REAL, 0.03)
-        with pytest.raises(_BatchInterrupt):
-            runtime.run_plain_query_batch(["alpha"], max_workers=1)
-        elapsed = time.perf_counter() - start
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0.0)
-        signal.signal(signal.SIGALRM, previous_handler)
-        if previous_timer[0] > 0:
-            signal.setitimer(signal.ITIMER_REAL, *previous_timer)
-        release_worker.set()
-
-    assert worker_started.wait(timeout=0.1)
-    assert elapsed < 0.2
-
-
-def test_subcall_batch_max_workers_caps_requested_parallelism() -> None:
-    runtime = RecursiveRuntime(
-        _runtime_state(_sync_session=SimpleNamespace(model_name="fake-model")),
-        RuntimeConfig(max_prompt_tokens=4096, live_trace_dir=None, subcall_batch_max_workers=2),
-    )
-
-    assert runtime.batch_max_workers(8) == 2
-    assert runtime.batch_max_workers(8, requested_max_workers=6) == 2
-    assert runtime.batch_max_workers(1, requested_max_workers=6) == 1
-
-
 def test_recursive_query_batch_runs_serially_by_default() -> None:
     runtime = RecursiveRuntime(
         _runtime_state(_sync_session=SimpleNamespace(model_name="fake-model")),
@@ -1525,35 +1434,6 @@ def test_oversized_llm_subcall_is_blocked_and_visible_in_repl() -> None:
     assert repl._pending_llm_calls == []
 
 
-def test_oversized_llm_subcall_uses_conservative_char_budget() -> None:
-    class _BudgetSession:
-        model_name = "fake-model"
-
-        def generate(self, **kwargs):
-            del kwargs
-            raise AssertionError("oversized subcall should be blocked before model generation")
-
-    state = _runtime_state(_sync_session=_BudgetSession())
-    runtime = RecursiveRuntime(
-        state,
-        RuntimeConfig(
-            max_prompt_tokens=100,
-            subcall_prompt_limit_ratio=0.85,
-            live_trace_dir=None,
-        ),
-    )
-
-    with pytest.raises(SubcallPromptTooLargeError) as exc_info:
-        runtime._plain_query("x" * 230)
-
-    message = str(exc_info.value)
-    assert "llm_query prompt is too large" in message
-    assert "282 characters" in message
-    assert "255 chars ~= 85/100 tokens" in message
-    assert "approximate" in message
-    assert state["num_subcalls"] == 0
-
-
 def test_oversized_batched_llm_subcalls_raise_one_error() -> None:
     runtime = RecursiveRuntime(
         _runtime_state(_sync_session=SimpleNamespace(model_name="fake-model")),
@@ -1826,7 +1706,7 @@ def test_plain_query_uses_vertex_session_and_recursive_query_uses_local_session(
             )
 
     local_session = _LabeledSession("local-training-model", "FINAL(local)")
-    vertex_session = _LabeledSession("gemini-3-flash-preview", "plain answer")
+    vertex_session = _LabeledSession("gemini-3.1-flash-lite", "plain answer")
     state = _runtime_state(
         _sync_session=local_session,
         _plain_llm_session=vertex_session,
@@ -1847,7 +1727,7 @@ def test_plain_query_uses_vertex_session_and_recursive_query_uses_local_session(
     plain_result = runtime._plain_query("solve directly")
     recursive_result = runtime._recursive_query("solve recursively")
 
-    assert plain_result["model"] == "gemini-3-flash-preview"
+    assert plain_result["model"] == "gemini-3.1-flash-lite"
     assert recursive_result["model"] == "local-training-model"
     assert vertex_session.calls == 1
     assert local_session.calls == 1
@@ -1904,51 +1784,6 @@ def test_plain_query_segments_are_non_trainable_llm_subcalls() -> None:
         "temperature": 0.0,
         "top_p": 1.0,
     }
-
-
-def test_plain_query_segments_can_be_trainable_same_root_subcalls() -> None:
-    class _StubSession:
-        model_name = "fake-model"
-
-        def generate(self, *, messages, max_tokens: int, temperature: float, top_p: float):
-            del messages, max_tokens, temperature, top_p
-            return (
-                "plain answer",
-                TokenPayload(
-                    prompt_ids=[11, 12],
-                    completion_ids=[21, 22],
-                    completion_logprobs=[-0.1, -0.2],
-                    completion_mask=[True, True],
-                ),
-            )
-
-    state = _runtime_state(_sync_session=_StubSession())
-    runtime = RecursiveRuntime(
-        state,
-        RuntimeConfig(
-            subcall_max_tokens=4,
-            temperature=0.0,
-            top_p=1.0,
-            capture_prompt_messages=True,
-            train_plain_llm_subcalls=True,
-            live_trace_dir=None,
-        ),
-    )
-
-    runtime._plain_query("solve this subproblem")
-
-    segment = state["rlm_segments"][0]
-    assert segment["train_scope"] == "llm_subcall"
-    assert segment["is_trainable_rlm_turn"] is True
-    assert segment["prompt_ids"] == [11, 12]
-    assert segment["completion_ids"] == [21, 22]
-    assert segment["completion_logprobs"] == [-0.1, -0.2]
-    assert segment["prompt_messages"] == [{"role": "user", "content": "solve this subproblem"}]
-
-
-def test_train_plain_llm_subcalls_requires_same_root_subcalls() -> None:
-    with pytest.raises(ValueError, match="requires same-root plain subcalls"):
-        RuntimeConfig(train_plain_llm_subcalls=True, llm_subcall_model="external-model")
 
 
 def test_live_trace_compacts_segments_without_token_arrays(tmp_path) -> None:

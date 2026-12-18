@@ -15,9 +15,6 @@ These are the Prime-RL configs for the runs reported in the thesis. Every run:
 - uses one 8-GPU node: GPUs 0-3 run four vLLM replicas and GPUs 4-7 run the
   trainer (`cp = 2`, `seq_len = 49152`)
 
-> As explained in the top-level README, these files have changed slightly since
-> the thesis was submitted. Use the `thesis` git tag for the exact versions.
-
 ## Runs
 
 | Folder | Run | What varies |

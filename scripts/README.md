@@ -16,7 +16,6 @@ are environment variables, listed at the top of each file.
 | --- | --- |
 | `rebalance_beeg_agents_splits.py` | Builds the 35/40/25 balanced train/eval parquets from `lsteno/BEEG-agents` that the thesis runs train on. |
 | `prepare_train_parquet_splits.py` | Early helper that adds Qwen context token counts to a parquet, shuffles deterministically, and splits it into SFT / eval / train. |
-| `build_label_hidden_oolong_splits.py`, `build_semantic_aggregation_oolong_splits.py` | Post-thesis variants of the OOLONG rows (see `configs/exploratory/README.md`). |
 
 ## `train/` - training runs and checkpoints
 
@@ -27,7 +26,6 @@ are environment variables, listed at the top of each file.
 | `select_best_lora_per_rank.py` | Picks one adapter per rank by online validation pass@1. |
 | `summarize_rank_lr_ablation.py` | Summary table of the sweep. |
 | `upload_lora_adapter.py`, `upload_full_ft_weights.py` | Upload a LoRA adapter or a full-FT `weights/step_*` directory to Hugging Face and verify the upload. |
-| `generate_depth1_h100_*.py`, `run_label_hidden_trainonce_rerun.sh` | Generate and launch the post-thesis follow-up runs in `configs/exploratory/`. |
 
 ## `eval/` - thesis evaluation
 

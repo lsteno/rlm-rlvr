@@ -58,18 +58,12 @@ class RuntimeConfig:
     subcall_budget_enabled: bool = False
     max_total_subcalls: int = 80
     max_batched_subcalls: int = 80
-    subcall_batch_max_workers: int | None = None
-    train_plain_llm_subcalls: bool = False
     capture_prompt_messages: bool = False
     include_budget_reminder: bool = True
     recursive_rlm_batch_mode: str = "serial"
     recursive_cap_prompt_variant: str | None = None
 
     def __post_init__(self) -> None:
-        if self.subcall_batch_max_workers is not None and self.subcall_batch_max_workers < 1:
-            raise ValueError("subcall_batch_max_workers must be >= 1 when set")
-        if self.train_plain_llm_subcalls and self.llm_subcall_model is not None:
-            raise ValueError("train_plain_llm_subcalls requires same-root plain subcalls; omit llm_subcall_model")
         self.recursive_rlm_batch_mode = self.recursive_rlm_batch_mode.lower()
         valid_recursive_rlm_batch_modes = {"serial", "thread"}
         if self.recursive_rlm_batch_mode not in valid_recursive_rlm_batch_modes:
@@ -525,7 +519,7 @@ class VertexGeminiSession:
 class RecursiveRuntime:
     _MESSAGE_OVERHEAD_CHARS = 32
     _GENERATION_PROMPT_OVERHEAD_CHARS = 16
-    _CHARS_PER_TOKEN_ESTIMATE = 3.0
+    _CHARS_PER_TOKEN_ESTIMATE = 4.0
     _DEFAULT_BATCH_MAX_WORKERS = 8
 
     def __init__(self, state: dict[str, Any], config: RuntimeConfig):
@@ -965,32 +959,8 @@ class RecursiveRuntime:
         if prompt_count <= 0:
             return 1
         if requested_max_workers is not None:
-            workers = int(requested_max_workers)
-        else:
-            workers = self._DEFAULT_BATCH_MAX_WORKERS
-        if self.config.subcall_batch_max_workers is not None:
-            workers = min(workers, int(self.config.subcall_batch_max_workers))
-        return max(1, min(workers, prompt_count))
-
-    def _run_threaded_subcalls(
-        self,
-        jobs: list[Callable[[], dict[str, Any]]],
-        *,
-        max_workers: int,
-    ) -> list[dict[str, Any]]:
-        pool = ThreadPoolExecutor(max_workers=max_workers)
-        futures = []
-        try:
-            futures = [pool.submit(job) for job in jobs]
-            payloads = [future.result() for future in futures]
-        except BaseException:
-            for future in futures:
-                future.cancel()
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
-        else:
-            pool.shutdown(wait=True)
-            return payloads
+            return max(1, min(int(requested_max_workers), prompt_count))
+        return max(1, min(prompt_count, self._DEFAULT_BATCH_MAX_WORKERS))
 
     def run_plain_query_batch(
         self,
@@ -1008,11 +978,9 @@ class RecursiveRuntime:
         payloads: list[dict[str, Any]] = []
         if scheduled_prompts:
             workers = self.batch_max_workers(len(scheduled_prompts), requested_max_workers=max_workers)
-            jobs = [
-                (lambda prompt=prompt: self._plain_query(prompt, model, False))
-                for prompt in scheduled_prompts
-            ]
-            payloads.extend(self._run_threaded_subcalls(jobs, max_workers=workers))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futures = [pool.submit(self._plain_query, prompt, model, False) for prompt in scheduled_prompts]
+                payloads.extend(future.result() for future in futures)
         payloads.extend(
             self._budget_error_payload(prompt=prompt, model=model, kind="plain_query")
             for prompt in skipped_prompts
@@ -1037,11 +1005,12 @@ class RecursiveRuntime:
         if scheduled_prompts:
             if self.config.recursive_rlm_batch_mode == "thread":
                 workers = self.batch_max_workers(len(scheduled_prompts), requested_max_workers=max_workers)
-                jobs = [
-                    (lambda prompt=prompt: self._recursive_query(prompt, model, max_depth, False))
-                    for prompt in scheduled_prompts
-                ]
-                payloads.extend(self._run_threaded_subcalls(jobs, max_workers=workers))
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    futures = [
+                        pool.submit(self._recursive_query, prompt, model, max_depth, False)
+                        for prompt in scheduled_prompts
+                    ]
+                    payloads.extend(future.result() for future in futures)
             else:
                 payloads.extend(
                     self._recursive_query(prompt, model, max_depth, False)
@@ -1074,7 +1043,7 @@ class RecursiveRuntime:
             turn_index=-1,
             kind="plain_query",
             train_scope="llm_subcall",
-            is_trainable_rlm_turn=bool(self.config.train_plain_llm_subcalls),
+            is_trainable_rlm_turn=False,
             response_source="llm_subcall",
             response_text=text,
             messages=messages,

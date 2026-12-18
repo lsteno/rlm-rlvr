@@ -7,14 +7,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ABLATION_DIR = ROOT / "configs/thesis/lora_sweep"
-DEPTH1_H100_LORA_DIR = ROOT / "configs/exploratory/h100_lora_sweep"
-DEPTH1_H100_TRAINABLE_SUBCALL_RERUN_DIR = ROOT / "configs/exploratory/trainable_subcalls"
-DEPTH1_H100_LABEL_HIDDEN_TRAINONCE_RERUN_DIR = (
-    ROOT / "configs/exploratory/label_hidden"
-)
-DEPTH1_H100_SEMANTIC_AGG_TRAINONCE_RERUN_DIR = (
-    ROOT / "configs/exploratory/semantic_agg"
-)
 FULL_FT_CONFIG = (
     ROOT
     / "configs/exploratory/full_ft_pilots/qwen3_4b_instruct_sanjaya_depth1_llmonly_fullft_lr1e-6_s150_8xa10080_bal35f40v1.toml"
@@ -23,26 +15,6 @@ FULL_FT_CONFIG = (
 
 def _load_manifest() -> list[dict[str, str]]:
     with (ABLATION_DIR / "manifest.csv").open(newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _load_depth1_h100_lora_manifest() -> list[dict[str, str]]:
-    with (DEPTH1_H100_LORA_DIR / "manifest.csv").open(newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _load_depth1_h100_trainable_subcall_rerun_manifest() -> list[dict[str, str]]:
-    with (DEPTH1_H100_TRAINABLE_SUBCALL_RERUN_DIR / "manifest.csv").open(newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _load_depth1_h100_label_hidden_trainonce_rerun_manifest() -> list[dict[str, str]]:
-    with (DEPTH1_H100_LABEL_HIDDEN_TRAINONCE_RERUN_DIR / "manifest.csv").open(newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _load_depth1_h100_semantic_agg_trainonce_rerun_manifest() -> list[dict[str, str]]:
-    with (DEPTH1_H100_SEMANTIC_AGG_TRAINONCE_RERUN_DIR / "manifest.csv").open(newline="") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -115,7 +87,7 @@ def test_rank_lr_ablation_configs_match_manifest() -> None:
         assert config["orchestrator"]["buffer"]["hard_cooldown_steps"] == 5
         assert "easy_threshold" not in config["orchestrator"]["buffer"]
         assert config["orchestrator"]["buffer"]["online_filter_hard"] is True
-        assert config["orchestrator"]["buffer"]["online_filter_easy"] is True
+        assert config["orchestrator"]["buffer"]["online_filter_easy"] is False
         assert row["train_worker_count"] == "32"
         assert row["eval_worker_count"] == "16"
         assert row["rollout_timeout_seconds"] == "400"
@@ -146,7 +118,9 @@ def test_rank_lr_ablation_configs_match_manifest() -> None:
         assert row["cp"] == "2"
         assert row["max_total_subcalls"] == "50"
         assert row["max_batched_subcalls"] == "50"
-        assert row["subcall_batch_max_workers"] == "2"
+        assert row["llm_subcall_empty_response_max_attempts"] == "3"
+        assert row["llm_subcall_empty_response_base_retry_seconds"] == "1.0"
+        assert row["llm_subcall_empty_response_max_retry_seconds"] == "10.0"
         assert row["adaptive_efficiency_beta_max"] == "0.15"
         assert row["adaptive_efficiency_gamma"] == "1.0"
         assert row["adaptive_efficiency_solve_rate_floor"] == "0.25"
@@ -185,16 +159,12 @@ def test_rank_lr_ablation_configs_match_manifest() -> None:
         assert config["orchestrator"]["env"][0]["args"]["max_batched_subcalls"] == 50
         assert config["orchestrator"]["eval"]["env"][0]["args"]["max_total_subcalls"] == 50
         assert config["orchestrator"]["eval"]["env"][0]["args"]["max_batched_subcalls"] == 50
-        for args in (config["orchestrator"]["env"][0]["args"], config["orchestrator"]["eval"]["env"][0]["args"]):
-            assert args["subcall_batch_max_workers"] == 2
-            assert "llm_subcall_provider" not in args
-            assert "llm_subcall_model" not in args
-            assert "llm_subcall_vertex_project_env" not in args
-            assert "llm_subcall_vertex_location" not in args
-            assert "llm_subcall_thinking_level" not in args
-            assert "llm_subcall_empty_response_max_attempts" not in args
-            assert "llm_subcall_empty_response_base_retry_seconds" not in args
-            assert "llm_subcall_empty_response_max_retry_seconds" not in args
+        assert config["orchestrator"]["env"][0]["args"]["llm_subcall_empty_response_max_attempts"] == 3
+        assert config["orchestrator"]["env"][0]["args"]["llm_subcall_empty_response_base_retry_seconds"] == 1.0
+        assert config["orchestrator"]["env"][0]["args"]["llm_subcall_empty_response_max_retry_seconds"] == 10.0
+        assert config["orchestrator"]["eval"]["env"][0]["args"]["llm_subcall_empty_response_max_attempts"] == 3
+        assert config["orchestrator"]["eval"]["env"][0]["args"]["llm_subcall_empty_response_base_retry_seconds"] == 1.0
+        assert config["orchestrator"]["eval"]["env"][0]["args"]["llm_subcall_empty_response_max_retry_seconds"] == 10.0
         assert config["orchestrator"]["env"][0]["args"]["max_turn_penalty_enabled"] is True
         assert config["orchestrator"]["env"][0]["args"]["max_turn_penalty"] == 0.25
         assert config["orchestrator"]["env"][0]["args"]["missing_final_at_max_turn_zero_reward"] is True
@@ -208,319 +178,6 @@ def test_rank_lr_ablation_configs_match_manifest() -> None:
         assert eval_args["efficiency_penalty_applies_to"] == "all_rollouts"
         assert eval_args["reward_clip_min"] == -0.5
         assert eval_args["reward_clip_max"] == 1.0
-
-
-def test_depth1_h100_lora_sweep_manifest_has_expected_grid() -> None:
-    rows = _load_depth1_h100_lora_manifest()
-    assert len(rows) == 9
-    observed = {(int(row["rank"]), int(row["alpha"]), row["lr"]) for row in rows}
-    assert observed == {
-        (4, 8, "1e-6"),
-        (4, 8, "1e-5"),
-        (4, 8, "1e-4"),
-        (16, 32, "1e-6"),
-        (16, 32, "1e-5"),
-        (16, 32, "1e-4"),
-        (64, 128, "1e-6"),
-        (64, 128, "1e-5"),
-        (64, 128, "1e-4"),
-    }
-
-
-def test_depth1_h100_lora_sweep_configs_match_manifest() -> None:
-    for row in _load_depth1_h100_lora_manifest():
-        config_path = ROOT / row["config_path"]
-        config = tomllib.loads(config_path.read_text())
-
-        assert config["output_dir"] == f"../{row['output_dir']}"
-        assert config["max_steps"] == 150
-        assert config["max_async_level"] == 2
-        assert config["seq_len"] == 49152
-        assert config["deployment"]["gpus_per_node"] == 8
-        assert config["deployment"]["num_infer_gpus"] == 4
-        assert config["deployment"]["num_train_gpus"] == 4
-        assert config["model"]["name"] == "Qwen/Qwen3-4B-Instruct-2507"
-        assert config["wandb"]["project"] == "rlm-rlvr"
-        assert config["wandb"]["name"] == row["wandb_name"]
-        assert "weight_broadcast" not in config
-        assert config["ckpt"] == {"interval": 25, "keep_last": 2, "keep_interval": 100}
-
-        assert config["trainer"]["optim"]["lr"] == float(row["lr"])
-        assert config["trainer"]["model"]["seq_len"] == 49152
-        assert config["trainer"]["model"]["cp"] == 2
-        assert config["trainer"]["model"]["lora"]["rank"] == int(row["rank"])
-        assert config["trainer"]["model"]["lora"]["alpha"] == int(row["alpha"])
-        assert config["trainer"]["model"]["lora"]["dropout"] == 0.0
-
-        orchestrator = config["orchestrator"]
-        assert orchestrator["batch_size"] == 64
-        assert orchestrator["rollouts_per_example"] == 4
-        assert orchestrator["max_concurrent"] == 32
-        assert orchestrator["rollout_timeout_seconds"] == 400
-        assert orchestrator["seq_len"] == 49152
-        assert orchestrator["max_off_policy_steps"] == 4
-        assert orchestrator["client"]["base_url"] == ["http://localhost:8001/v1"]
-        assert orchestrator["async_scheduling"]["prefetch_next_batch"] is False
-        assert orchestrator["async_scheduling"]["inflight_completion_cushion"] == 32
-        assert orchestrator["async_scheduling"]["max_requests_per_env_worker"] == 1
-        assert orchestrator["async_scheduling"]["max_cross_step_carryover"] == 32
-        assert orchestrator["async_scheduling"]["max_carryover_steps"] == 1
-        assert orchestrator["async_scheduling"]["restart_workers_for_stale_cancel"] is True
-        assert orchestrator["group_scoring"]["enabled"] is True
-        assert orchestrator["group_scoring"]["max_concurrency"] == 8
-        assert orchestrator["group_scoring"]["max_pending_groups"] == 64
-        assert orchestrator["wandb"]["log_extras"]["interval"] == 10
-        assert orchestrator["wandb"]["log_extras"]["sample_max_chars"] == 8000
-
-        assert row["base_config"] == (
-            "configs/thesis/depth2/"
-            "qwen3_4b_instruct_sanjaya_depth2_recursive_r064_a128_lr1e-5_s150_8xh100_bal35f40v1.toml"
-        )
-        assert row["max_steps"] == "150"
-        assert row["max_async_level"] == "2"
-        assert row["max_off_policy_steps"] == "4"
-        assert row["batch_size"] == "64"
-        assert row["rollouts_per_example"] == "4"
-        assert row["num_infer_gpus"] == "4"
-        assert row["num_train_gpus"] == "4"
-        assert row["inference_dp"] == "4"
-        assert row["train_worker_count"] == "32"
-        assert row["eval_worker_count"] == "16"
-        assert row["max_total_subcalls"] == "50"
-        assert row["max_batched_subcalls"] == "50"
-        assert row["subcall_batch_max_workers"] == "2"
-        assert row["experiment_depth"] == "1"
-        assert row["runtime_max_depth"] == "0"
-        assert row["prompt_variant"] == "sanjaya_text_depth1_llm_only_v1"
-        assert row["train_data_path"] == "../data/beeg_agents_balanced_35_40_25_frames40_v1/train.parquet"
-        assert row["eval_data_path"] == "../data/beeg_agents_balanced_35_40_25_frames40_v1/eval.parquet"
-
-        assert orchestrator["env"][0]["worker_count"] == 32
-        assert orchestrator["eval"]["env"][0]["worker_count"] == 16
-        expected_train_paths = ["../data/beeg_agents_balanced_35_40_25_frames40_v1/train.parquet"]
-        expected_eval_paths = ["../data/beeg_agents_balanced_35_40_25_frames40_v1/eval.parquet"]
-        for args in (orchestrator["env"][0]["args"], orchestrator["eval"]["env"][0]["args"]):
-            assert args["data_paths"] == expected_train_paths
-            assert args["eval_data_paths"] == expected_eval_paths
-            assert args["prompt_variant"] == "sanjaya_text_depth1_llm_only_v1"
-            assert args["max_depth"] == 0
-            assert "recursive_cap_prompt_variant" not in args
-            assert "recursive_rlm_batch_mode" not in args
-            assert args["subcall_budget_enabled"] is True
-            assert args["max_total_subcalls"] == 50
-            assert args["max_batched_subcalls"] == 50
-            assert args["subcall_batch_max_workers"] == 2
-            assert args["judge_provider"] == "vertex"
-            assert args["judge_model"] == "gemini-3-flash-preview"
-            assert args["inference_base_url"] == "http://localhost:8001/v1"
-            assert "llm_subcall_provider" not in args
-            assert "llm_subcall_model" not in args
-            assert "llm_subcall_vertex_project_env" not in args
-            assert "llm_subcall_vertex_location" not in args
-            assert "llm_subcall_thinking_level" not in args
-
-        inference = config["inference"]
-        assert inference["api_server_count"] == 1
-        assert inference["server"]["port"] == 8001
-        assert inference["model"]["max_model_len"] == 49152
-        assert inference["parallel"]["dp"] == 4
-        assert inference["parallel"]["tp"] == 1
-        assert inference["deployment"]["gpus_per_node"] == 4
-
-
-def test_depth1_h100_trainable_subcall_rerun_config() -> None:
-    rows = _load_depth1_h100_trainable_subcall_rerun_manifest()
-    assert len(rows) == 1
-    row = rows[0]
-    assert row["rank"] == "4"
-    assert row["alpha"] == "8"
-    assert row["lr"] == "1e-4"
-    assert row["status"] == "pending"
-    assert "train_plain_llm_subcalls=true" in row["notes"]
-    assert row["max_trainable_llm_subcalls_per_rollout"] == "3"
-    assert "max_trainable_llm_subcalls_per_rollout=3" in row["notes"]
-    assert row["adaptive_efficiency_beta_max"] == "1.0"
-    assert row["adaptive_efficiency_cost_basis"] == "weighted_turn_tokens"
-    assert row["efficiency_root_token_multiplier"] == "8.0"
-    assert row["efficiency_plain_subcall_token_multiplier"] == "1.0"
-    assert row["max_turn_penalty"] == "0.5"
-    assert row["judge_candidate_max_chars"] == "8192"
-    assert row["judge_question_max_chars"] == "32768"
-    assert row["judge_expected_max_chars"] == "8192"
-    assert "easy_threshold=1.0" in row["notes"]
-
-    config = tomllib.loads((ROOT / row["config_path"]).read_text())
-    assert config["output_dir"] == f"../{row['output_dir']}"
-    assert config["wandb"]["name"] == row["wandb_name"]
-    assert config["model"]["name"] == "Qwen/Qwen3-4B-Instruct-2507"
-    assert config["trainer"]["optim"]["lr"] == 1e-4
-    assert config["trainer"]["model"]["lora"]["rank"] == 4
-    assert config["trainer"]["model"]["lora"]["alpha"] == 8
-    assert config["ckpt"] == {"interval": 25, "keep_last": 2, "keep_interval": 100}
-    assert config["orchestrator"]["max_trainable_llm_subcalls_per_rollout"] == 3
-
-    buffer = config["orchestrator"]["buffer"]
-    assert buffer["online_difficulty_filtering"] is True
-    assert buffer["online_filter_easy"] is True
-    assert buffer["easy_threshold"] == 1.0
-    assert buffer["easy_fraction"] == 0.0
-    assert buffer["hard_threshold"] == 0.0
-    assert buffer["hard_cooldown_steps"] == 5
-
-    for args in (config["orchestrator"]["env"][0]["args"], config["orchestrator"]["eval"]["env"][0]["args"]):
-        assert args["prompt_variant"] == "sanjaya_text_depth1_llm_only_v1"
-        assert args["max_depth"] == 0
-        assert args["train_plain_llm_subcalls"] is True
-        assert "llm_subcall_provider" not in args
-        assert "llm_subcall_model" not in args
-        assert args["subcall_batch_max_workers"] == 2
-        assert args["judge_provider"] == "vertex"
-        assert args["max_turn_penalty"] == 0.5
-        assert args["judge_candidate_max_chars"] == 8192
-        assert args["judge_question_max_chars"] == 32768
-        assert args["judge_expected_max_chars"] == 8192
-
-    train_args = config["orchestrator"]["env"][0]["args"]
-    assert train_args["adaptive_efficiency_beta_max"] == 1.0
-    assert train_args["adaptive_efficiency_cost_basis"] == "weighted_turn_tokens"
-    assert train_args["efficiency_root_token_multiplier"] == 8.0
-    assert train_args["efficiency_plain_subcall_token_multiplier"] == 1.0
-
-
-def test_depth1_h100_label_hidden_trainonce_rerun_config() -> None:
-    rows = _load_depth1_h100_label_hidden_trainonce_rerun_manifest()
-    assert len(rows) == 1
-    row = rows[0]
-    assert row["rank"] == "4"
-    assert row["alpha"] == "8"
-    assert row["lr"] == "1e-4"
-    assert row["status"] == "pending"
-    assert row["train_data_path"] == (
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_label_hidden_v1/train.parquet"
-    )
-    assert row["eval_data_path"] == (
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_label_hidden_v1/eval.parquet"
-    )
-    assert row["online_filter_easy"] == "false"
-    assert row["easy_threshold"] == "1.0"
-    assert row["easy_fraction"] == "0.0"
-    assert "full_balanced_dataset_with_oolong_label_hidden=true" in row["notes"]
-    assert "online_filter_easy=false" in row["notes"]
-
-    config = tomllib.loads((ROOT / row["config_path"]).read_text())
-    assert config["output_dir"] == f"../{row['output_dir']}"
-    assert "entity" not in config["wandb"]
-    assert config["wandb"]["project"] == "rlm-rlvr"
-    assert config["wandb"]["name"] == row["wandb_name"]
-    assert config["deployment"]["num_infer_gpus"] == 4
-    assert config["deployment"]["num_train_gpus"] == 4
-    assert config["trainer"]["optim"]["lr"] == 1e-4
-    assert config["trainer"]["model"]["lora"]["rank"] == 4
-    assert config["trainer"]["model"]["lora"]["alpha"] == 8
-    assert config["orchestrator"]["max_trainable_llm_subcalls_per_rollout"] == 3
-
-    buffer = config["orchestrator"]["buffer"]
-    assert buffer["online_difficulty_filtering"] is True
-    assert buffer["online_filter_hard"] is True
-    assert buffer["online_filter_easy"] is False
-    assert buffer["easy_threshold"] == 1.0
-    assert buffer["easy_fraction"] == 0.0
-    assert buffer["hard_threshold"] == 0.0
-
-    expected_train_paths = [
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_label_hidden_v1/train.parquet"
-    ]
-    expected_eval_paths = [
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_label_hidden_v1/eval.parquet"
-    ]
-    for args in (config["orchestrator"]["env"][0]["args"], config["orchestrator"]["eval"]["env"][0]["args"]):
-        assert args["data_paths"] == expected_train_paths
-        assert args["eval_data_paths"] == expected_eval_paths
-        assert args["prompt_variant"] == "sanjaya_text_depth1_llm_only_v1"
-        assert args["max_depth"] == 0
-        assert args["train_plain_llm_subcalls"] is True
-        assert args["subcall_batch_max_workers"] == 2
-        assert "llm_subcall_provider" not in args
-        assert "llm_subcall_model" not in args
-        assert args["judge_provider"] == "vertex"
-        assert args["max_turn_penalty"] == 0.5
-        assert args["judge_candidate_max_chars"] == 8192
-        assert args["judge_question_max_chars"] == 32768
-        assert args["judge_expected_max_chars"] == 8192
-
-    train_args = config["orchestrator"]["env"][0]["args"]
-    assert train_args["adaptive_efficiency_beta_max"] == 1.0
-    assert train_args["adaptive_efficiency_cost_basis"] == "weighted_turn_tokens"
-    assert train_args["efficiency_root_token_multiplier"] == 8.0
-    assert train_args["efficiency_plain_subcall_token_multiplier"] == 1.0
-
-
-def test_depth1_h100_semantic_agg_trainonce_rerun_config() -> None:
-    rows = _load_depth1_h100_semantic_agg_trainonce_rerun_manifest()
-    assert len(rows) == 1
-    row = rows[0]
-    assert row["rank"] == "4"
-    assert row["alpha"] == "8"
-    assert row["lr"] == "1e-4"
-    assert row["status"] == "pending"
-    assert row["train_data_path"] == (
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_semantic_agg_v2/train.parquet"
-    )
-    assert row["eval_data_path"] == (
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_semantic_agg_v2/eval.parquet"
-    )
-    assert row["online_filter_easy"] == "false"
-    assert row["easy_threshold"] == "1.0"
-    assert row["easy_fraction"] == "0.0"
-    assert "full_balanced_dataset_with_oolong_semantic_agg_v2=true" in row["notes"]
-    assert "online_filter_easy=false" in row["notes"]
-
-    config = tomllib.loads((ROOT / row["config_path"]).read_text())
-    assert config["output_dir"] == f"../{row['output_dir']}"
-    assert "entity" not in config["wandb"]
-    assert config["wandb"]["project"] == "rlm-rlvr"
-    assert config["wandb"]["name"] == row["wandb_name"]
-    assert config["deployment"]["num_infer_gpus"] == 4
-    assert config["deployment"]["num_train_gpus"] == 4
-    assert config["trainer"]["optim"]["lr"] == 1e-4
-    assert config["trainer"]["model"]["lora"]["rank"] == 4
-    assert config["trainer"]["model"]["lora"]["alpha"] == 8
-    assert config["orchestrator"]["max_trainable_llm_subcalls_per_rollout"] == 3
-
-    buffer = config["orchestrator"]["buffer"]
-    assert buffer["online_difficulty_filtering"] is True
-    assert buffer["online_filter_hard"] is True
-    assert buffer["online_filter_easy"] is False
-    assert buffer["easy_threshold"] == 1.0
-    assert buffer["easy_fraction"] == 0.0
-    assert buffer["hard_threshold"] == 0.0
-
-    expected_train_paths = [
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_semantic_agg_v2/train.parquet"
-    ]
-    expected_eval_paths = [
-        "../data/beeg_agents_balanced_35_40_25_frames40_oolong_semantic_agg_v2/eval.parquet"
-    ]
-    for args in (config["orchestrator"]["env"][0]["args"], config["orchestrator"]["eval"]["env"][0]["args"]):
-        assert args["data_paths"] == expected_train_paths
-        assert args["eval_data_paths"] == expected_eval_paths
-        assert args["prompt_variant"] == "sanjaya_text_depth1_llm_only_v1"
-        assert args["max_depth"] == 0
-        assert args["train_plain_llm_subcalls"] is True
-        assert args["subcall_batch_max_workers"] == 2
-        assert "llm_subcall_provider" not in args
-        assert "llm_subcall_model" not in args
-        assert args["judge_provider"] == "vertex"
-        assert args["max_turn_penalty"] == 0.5
-        assert args["judge_candidate_max_chars"] == 8192
-        assert args["judge_question_max_chars"] == 32768
-        assert args["judge_expected_max_chars"] == 8192
-
-    train_args = config["orchestrator"]["env"][0]["args"]
-    assert train_args["adaptive_efficiency_beta_max"] == 1.0
-    assert train_args["adaptive_efficiency_cost_basis"] == "weighted_turn_tokens"
-    assert train_args["efficiency_root_token_multiplier"] == 8.0
-    assert train_args["efficiency_plain_subcall_token_multiplier"] == 1.0
 
 
 def test_full_ft_pilot_config_removes_lora_and_uses_nccl_broadcast() -> None:
@@ -568,11 +225,6 @@ def test_full_ft_pilot_config_removes_lora_and_uses_nccl_broadcast() -> None:
     assert train_args["max_turn_penalty_enabled"] is True
     assert train_args["missing_final_at_max_turn_zero_reward"] is True
     assert eval_args["efficiency_penalty_applies_to"] == "correct_only"
-    for args in (train_args, eval_args):
-        assert args["subcall_batch_max_workers"] == 2
-        assert "llm_subcall_provider" not in args
-        assert "llm_subcall_model" not in args
-        assert "llm_subcall_vertex_project_env" not in args
 
     inference = config["inference"]
     assert "max_loras" not in inference
