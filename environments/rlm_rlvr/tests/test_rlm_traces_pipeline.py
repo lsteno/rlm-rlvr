@@ -19,7 +19,7 @@ from pipelines.rlm_traces import export_sft
 from pipelines.rlm_traces import curate_sft_traces
 from pipelines.rlm_traces import run as trace_run
 from pipelines.rlm_traces import run_missing_with_retry
-from scripts.rlm_sft import upload_latest_weights
+from scripts.sft import upload_latest_weights
 
 
 def test_glm5_endpoint_resolution_uses_prime_api(monkeypatch) -> None:
@@ -854,14 +854,14 @@ def test_sft_split_groups_by_source_id() -> None:
 
 
 def test_curated_v2_sft_config_is_full_sft_for_qwen_instruct() -> None:
-    config_path = REPO_ROOT / "configs" / "rlm_sft" / "local_8xrtx6000ada_48gb_qwen3_4b_instruct_curated_v2.toml"
+    config_path = REPO_ROOT / "configs" / "exploratory" / "sft" / "local_8xrtx6000ada_48gb_qwen3_4b_instruct_curated_v2.toml"
     config = tomllib.loads(config_path.read_text())
 
     assert config["model"]["name"] == "Qwen/Qwen3-4B-Instruct-2507"
     assert config["tokenizer"]["name"] == "Qwen/Qwen3-4B-Instruct-2507"
     assert "lora" not in config["model"]
-    assert config["data"]["name"] == "lsteno/rlm-rlvr-sft-v2-conversations"
-    assert config["val"]["data"]["name"] == "lsteno/rlm-rlvr-sft-v2-conversations"
+    assert config["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v2-conversations"
+    assert config["val"]["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v2-conversations"
     assert config["data"]["loss_mask"] == {"system": False, "user": False, "assistant": True, "tool": False}
     assert config["data"]["seq_len"] == 32768
     assert config["data"]["pack_function"] == "cat"
@@ -871,7 +871,8 @@ def test_curated_v3_per_root_turn_sft_config_masks_prompt_history() -> None:
     config_path = (
         REPO_ROOT
         / "configs"
-        / "rlm_sft"
+        / "exploratory"
+        / "sft"
         / "local_8xa100_80gb_qwen3_4b_instruct_curated_v3_per_root_turn.toml"
     )
     config = tomllib.loads(config_path.read_text())
@@ -882,8 +883,8 @@ def test_curated_v3_per_root_turn_sft_config_masks_prompt_history() -> None:
     assert config["model"]["seq_len"] == 32768
     assert config["model"]["cp"] == 4
     assert config["deployment"]["num_gpus"] == 8
-    assert config["data"]["name"] == "lsteno/rlm-rlvr-sft-v3-per-root-turn"
-    assert config["val"]["data"]["name"] == "lsteno/rlm-rlvr-sft-v3-per-root-turn"
+    assert config["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v3-per-root-turn"
+    assert config["val"]["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v3-per-root-turn"
     assert config["data"]["loss_mask"] == {
         "system": False,
         "user": False,
@@ -900,7 +901,8 @@ def test_curated_v3_qwen3_8b_sft_config_uses_non_thinking_dataset_and_paper_styl
     config_path = (
         REPO_ROOT
         / "configs"
-        / "rlm_sft"
+        / "exploratory"
+        / "sft"
         / "local_8xa100_80gb_qwen3_8b_nonthinking_curated_v3_per_root_turn.toml"
     )
     config = tomllib.loads(config_path.read_text())
@@ -913,8 +915,8 @@ def test_curated_v3_qwen3_8b_sft_config_uses_non_thinking_dataset_and_paper_styl
     assert config["deployment"]["num_gpus"] == 8
     assert config["max_steps"] == 180
     assert config["data"]["batch_size"] == 64
-    assert config["data"]["name"] == "lsteno/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking"
-    assert config["val"]["data"]["name"] == "lsteno/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking"
+    assert config["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking"
+    assert config["val"]["data"]["name"] == "your-hf-user/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking"
     assert config["data"]["loss_mask"] == {
         "system": False,
         "user": False,

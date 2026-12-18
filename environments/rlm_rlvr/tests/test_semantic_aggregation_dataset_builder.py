@@ -13,7 +13,7 @@ from rlm_rlvr.dataset import build_datasets
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from scripts.datasets.build_semantic_aggregation_oolong_splits import (  # noqa: E402
+from scripts.data.build_semantic_aggregation_oolong_splits import (  # noqa: E402
     DENIED_OOLONG_BENCHMARK_SOURCES,
     LabeledExample,
     SemanticPool,

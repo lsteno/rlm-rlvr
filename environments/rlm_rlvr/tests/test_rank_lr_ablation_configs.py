@@ -6,18 +6,18 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[3]
-ABLATION_DIR = ROOT / "configs/rlm_rlvr/ablation_rank_lr"
-DEPTH1_H100_LORA_DIR = ROOT / "configs/rlm_rlvr/ablation_depth1_h100_lora_same_root"
-DEPTH1_H100_TRAINABLE_SUBCALL_RERUN_DIR = ROOT / "configs/rlm_rlvr/rerun_depth1_h100_lora_trainable_subcalls"
+ABLATION_DIR = ROOT / "configs/thesis/lora_sweep"
+DEPTH1_H100_LORA_DIR = ROOT / "configs/exploratory/h100_lora_sweep"
+DEPTH1_H100_TRAINABLE_SUBCALL_RERUN_DIR = ROOT / "configs/exploratory/trainable_subcalls"
 DEPTH1_H100_LABEL_HIDDEN_TRAINONCE_RERUN_DIR = (
-    ROOT / "configs/rlm_rlvr/rerun_depth1_h100_lora_label_hidden_trainonce"
+    ROOT / "configs/exploratory/label_hidden"
 )
 DEPTH1_H100_SEMANTIC_AGG_TRAINONCE_RERUN_DIR = (
-    ROOT / "configs/rlm_rlvr/rerun_depth1_h100_lora_semantic_agg_trainonce"
+    ROOT / "configs/exploratory/semantic_agg"
 )
 FULL_FT_CONFIG = (
     ROOT
-    / "configs/rlm_rlvr/full_ft/qwen3_4b_instruct_sanjaya_depth1_llmonly_fullft_lr1e-6_s150_8xa10080_bal35f40v1.toml"
+    / "configs/exploratory/full_ft_pilots/qwen3_4b_instruct_sanjaya_depth1_llmonly_fullft_lr1e-6_s150_8xa10080_bal35f40v1.toml"
 )
 
 
@@ -273,7 +273,7 @@ def test_depth1_h100_lora_sweep_configs_match_manifest() -> None:
         assert orchestrator["wandb"]["log_extras"]["sample_max_chars"] == 8000
 
         assert row["base_config"] == (
-            "configs/rlm_rlvr/local/"
+            "configs/thesis/depth2/"
             "qwen3_4b_instruct_sanjaya_depth2_recursive_r064_a128_lr1e-5_s150_8xh100_bal35f40v1.toml"
         )
         assert row["max_steps"] == "150"
@@ -409,7 +409,7 @@ def test_depth1_h100_label_hidden_trainonce_rerun_config() -> None:
 
     config = tomllib.loads((ROOT / row["config_path"]).read_text())
     assert config["output_dir"] == f"../{row['output_dir']}"
-    assert config["wandb"]["entity"] == "lsteno-university-of-twente"
+    assert "entity" not in config["wandb"]
     assert config["wandb"]["project"] == "rlm-rlvr"
     assert config["wandb"]["name"] == row["wandb_name"]
     assert config["deployment"]["num_infer_gpus"] == 4
@@ -477,7 +477,7 @@ def test_depth1_h100_semantic_agg_trainonce_rerun_config() -> None:
 
     config = tomllib.loads((ROOT / row["config_path"]).read_text())
     assert config["output_dir"] == f"../{row['output_dir']}"
-    assert config["wandb"]["entity"] == "lsteno-university-of-twente"
+    assert "entity" not in config["wandb"]
     assert config["wandb"]["project"] == "rlm-rlvr"
     assert config["wandb"]["name"] == row["wandb_name"]
     assert config["deployment"]["num_infer_gpus"] == 4

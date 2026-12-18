@@ -1,4 +1,10 @@
-# RLM Trace Pipeline
+# RLM trace pipeline (exploratory)
+
+> Not part of the thesis results. This pipeline produced teacher traces for
+> the SFT warm-start experiments in `configs/exploratory/sft/`. Those
+> experiments did not improve over RL from the base model. Teachers tried:
+> GLM-5 (rarely delegated), GPT-5.4 and GPT-5.5 as root models with Gemini
+> Flash-Lite subcalls, and Qwen3 Coder Next / Claude Opus 4.7 retries.
 
 This folder contains a standalone pipeline for:
 
@@ -59,7 +65,7 @@ If the traces look usable, resume/generate the original 302-example split with:
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/run.py --config pipelines/rlm_traces/examples/generate_glm5_sft_full.toml
 ```
 
-The stronger current teacher path uses GPT-5.4 as root, Vertex Gemini Flash-Lite
+The main teacher setup used GPT-5.4 as root, Vertex Gemini Flash-Lite
 as the plain subcall model, and Vertex Gemini 3 Flash as judge:
 
 ```bash
@@ -94,7 +100,7 @@ the prompt would be trained again.
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/export_sft.py \
   --input outputs/rlm_traces/combined-good-sft-traces-v2/curated-v2-reviewed/records.curated.jsonl \
   --output-dir outputs/rlm_traces/combined-good-sft-traces-v2/sft_dataset_v2_conversations \
-  --dataset-id lsteno/rlm-rlvr-sft-v2-conversations \
+  --dataset-id your-hf-user/rlm-rlvr-sft-v2-conversations \
   --format conversation \
   --validate-tokenization \
   --push
@@ -111,7 +117,7 @@ the prompt and only the next assistant action in the completion:
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/export_sft.py \
   --input outputs/rlm_traces/combined-good-sft-traces-v2/curated-v2-reviewed/records.curated.jsonl \
   --output-dir outputs/rlm_traces/combined-good-sft-traces-v2/sft_dataset_v3_per_root_turn \
-  --dataset-id lsteno/rlm-rlvr-sft-v3-per-root-turn \
+  --dataset-id your-hf-user/rlm-rlvr-sft-v3-per-root-turn \
   --format per_root_turn \
   --validate-tokenization \
   --push
@@ -124,7 +130,7 @@ chat-template kwargs:
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/export_sft.py \
   --input outputs/rlm_traces/combined-good-sft-traces-v2/curated-v2-reviewed/records.curated.jsonl \
   --output-dir outputs/rlm_traces/combined-good-sft-traces-v2/sft_dataset_v3_per_root_turn_qwen3_8b_nonthinking \
-  --dataset-id lsteno/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking \
+  --dataset-id your-hf-user/rlm-rlvr-sft-v3-per-root-turn-qwen3-8b-nonthinking \
   --format per_root_turn \
   --tokenizer Qwen/Qwen3-8B \
   --chat-template-kwargs-json '{"enable_thinking": false}' \
@@ -140,7 +146,7 @@ The export script can still export accepted trainable turns from raw
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/export_sft.py \
   --input outputs/rlm_traces/glm5-sft-full/sanjaya_text_depth1_llm_only_v1/successful_records.jsonl \
   --output-dir outputs/rlm_traces/glm5-sft-full/sft_dataset \
-  --dataset-id lsteno/rlm-rlvr-glm5-sft \
+  --dataset-id your-hf-user/rlm-rlvr-glm5-sft \
   --format per_turn
 ```
 
@@ -148,7 +154,7 @@ Use `--no-push` for local tokenization/export validation only.
 
 ## Progress
 
-For the current GPT-5.4 + Vertex Flash-Lite full SFT trace run:
+For the GPT-5.4 + Vertex Flash-Lite full SFT trace run:
 
 ```bash
 uv run --project environments/rlm_rlvr python pipelines/rlm_traces/progress.py

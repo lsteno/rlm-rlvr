@@ -1,5 +1,5 @@
 run_name = "openai-gpt54-vertex-flash-lite-beeg-eval-smoke"
-output_dir = "/Users/lsteno/Developer/GitHub/prime_run/outputs/evals"
+output_dir = "outputs/evals"
 endpoints_path = "configs/endpoints.toml"
 resume = true
 progress = true

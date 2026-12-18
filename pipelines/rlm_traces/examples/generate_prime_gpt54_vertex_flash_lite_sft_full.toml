@@ -1,5 +1,5 @@
 run_name = "prime-gpt54-vertex-flash-lite-sft-full"
-output_dir = "/Users/lsteno/Developer/GitHub/prime_run/outputs/rlm_traces"
+output_dir = "outputs/rlm_traces"
 endpoints_path = "configs/endpoints.toml"
 resume = true
 max_workers = 6

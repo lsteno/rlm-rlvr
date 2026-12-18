@@ -8,7 +8,7 @@ import pandas as pd
 
 
 def _load_summarizer_module():
-    script_path = Path(__file__).resolve().parents[3] / "scripts" / "summarize_rlm_prompt_eval.py"
+    script_path = Path(__file__).resolve().parents[3] / "scripts" / "eval" / "summarize_rlm_prompt_eval.py"
     spec = importlib.util.spec_from_file_location("summarize_rlm_prompt_eval", script_path)
     assert spec is not None
     module = importlib.util.module_from_spec(spec)

@@ -1,5 +1,7 @@
 # rlm_rlvr
 
+The RLVR environment used in the thesis *Training Cost-Aware Recursive Language Models with Reinforcement Learning*. Training code and configs: [github.com/lsteno/prime_run](https://github.com/lsteno/prime_run).
+
 ### Overview
 - **Environment ID**: `rlm_rlvr`
 - **Short description**: Prime-native recursive RLVR environment that trains a single local model on root and recursive RLM turns, while keeping plain LLM subcalls trace-only.
@@ -37,13 +39,13 @@ prime eval run rlm_rlvr -a '{"dataset_id": "lsteno/BEEG-agents", "max_examples":
 Notes:
 - Use `-a` / `--env-args` to pass environment-specific configuration as a JSON object.
 - This environment reuses the published `rlms` package for prompt construction, parsing, and local REPL execution.
-- Install with Prime CLI (`prime env install rlm_rlvr -p /home/coder/prime_run/environments`) to ensure dependencies are available.
+- Install from the repo root with `prime env install rlm_rlvr -p ./environments`, or into the Prime-RL venv with `uv pip install -e ../environments/rlm_rlvr` (run from `prime-rl/`).
 - For Vertex-backed semantic judging and plain subcalls, set `GOOGLE_CLOUD_PROJECT`, use Application Default Credentials, and keep Gemini 3 configs on the `global` location. OpenAI-compatible providers still use `OPENROUTER_API_KEY` or the configured API-key variable.
 - `repl_backend` currently supports only `"local"`; remote REPL backends are future work.
 - The default prompt is `sanjaya_text_v1`. `prompt_variant="default"` is kept as a compatibility alias for the same prompt.
 - Local parquet mode is opt-in: pass `data_paths` explicitly. If `eval_data_paths` is omitted, eval defaults to a deterministic 10% holdout from `data_paths`.
 - `inference_mode = "hosted"` is for managed hosted training. `inference_mode = "local"` is the standard setting for self-managed `prime-rl` runs on on-demand GPUs.
-- Active self-managed configs keep root and recursive RLM generations on local vLLM/Prime GPUs, while routing only non-trainable plain `llm_query*` subcalls to Vertex Gemini Flash-Lite.
+- In the thesis runs, root and recursive RLM generations stay on the local vLLM servers, and only the non-trainable plain `llm_query*` subcalls go to Vertex Gemini Flash-Lite.
 - `llm_query_batched` remains concurrent for external API fanout. `rlm_query_batched` executes recursive child RLM calls serially by default because child calls can run local REPL code and the local REPL mutates process-global cwd/stdout/stderr.
 - In the standard self-managed `prime-rl` path, the launcher handles the local inference base URL and API wiring. You do not need to set `RLM_LOCAL_INFERENCE_BASE_URL` or `RLM_LOCAL_INFERENCE_API_KEY` unless you are overriding the default local server.
 
@@ -110,8 +112,6 @@ Notes:
 | `recursive_rlm_batch_mode` | `str` | `"serial"` | Execution mode for `rlm_query_batched`. Default `"serial"` avoids local REPL thread-safety hazards; `"thread"` is an explicit advanced override |
 
 ### Metrics
-Summarize key metrics your rubric emits and how they’re interpreted.
-
 | Metric | Meaning |
 | ------ | ------- |
 | `reward` | Correctness minus optional static/adaptive token-cost penalty and max-turn penalty, clipped by `reward_clip_min` / `reward_clip_max` |
@@ -142,7 +142,6 @@ Summarize key metrics your rubric emits and how they’re interpreted.
 - With `prime eval run -s`, completed rollout rows are written incrementally to `environments/rlm_rlvr/outputs/evals/<env>--<model>/<run_id>/results.jsonl`.
 - Long in-flight rollouts also update compact live trace files under `outputs/rlm_rlvr/live_traces/<prompt_variant>/<source_id>.json`. These include assistant text, executed code blocks, REPL feedback, final answer state, subcall counters, and compact segment token counts without duplicating full token id arrays.
 - Keep `orchestrator.use_token_client = false` for this environment. Recursive rollouts use message-based chat completions; the token-in/token-out endpoint is for linear TITO and prefill flows.
-- For local SFT warmup on an 8xH100 node, see `/home/coder/prime_run/configs/rlm_sft/README.md` and `/home/coder/prime_run/configs/rlm_sft/local_h100x8_qwen3_4b.toml`.
 
 ### Development
 

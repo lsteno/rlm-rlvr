@@ -12,7 +12,7 @@ from rlm_rlvr.dataset import build_datasets
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from scripts.datasets.build_label_hidden_oolong_splits import build_dataset
+from scripts.data.build_label_hidden_oolong_splits import build_dataset
 
 
 SCHEMA = pa.schema(

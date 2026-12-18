@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "rlm_eval" / "materialize_rlm_evals_paper.py"
+SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "eval" / "materialize_rlm_evals_paper.py"
 SPEC = importlib.util.spec_from_file_location("materialize_rlm_evals_paper", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 materialize = importlib.util.module_from_spec(SPEC)

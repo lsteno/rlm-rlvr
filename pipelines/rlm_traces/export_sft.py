@@ -12,9 +12,9 @@ from transformers import AutoTokenizer
 
 
 TRAINABLE_KINDS = {"root_turn", "root_finalize_turn", "recursive_turn", "finalize_turn"}
-DEFAULT_DATASET_ID = "lsteno/rlm-rlvr-glm5-sft"
-DEFAULT_CONVERSATION_DATASET_ID = "lsteno/rlm-rlvr-sft-v2-conversations"
-DEFAULT_PER_ROOT_TURN_DATASET_ID = "lsteno/rlm-rlvr-sft-v3-per-root-turn"
+DEFAULT_DATASET_ID = "your-hf-user/rlm-rlvr-glm5-sft"
+DEFAULT_CONVERSATION_DATASET_ID = "your-hf-user/rlm-rlvr-sft-v2-conversations"
+DEFAULT_PER_ROOT_TURN_DATASET_ID = "your-hf-user/rlm-rlvr-sft-v3-per-root-turn"
 DEFAULT_TOKENIZER = "Qwen/Qwen3-4B-Instruct-2507"
 DEFAULT_CURATED_INPUT = Path("outputs/rlm_traces/combined-good-sft-traces-v2/curated-v2-reviewed/records.curated.jsonl")
 DEFAULT_CONVERSATION_OUTPUT = Path("outputs/rlm_traces/combined-good-sft-traces-v2/sft_dataset_v2_conversations")

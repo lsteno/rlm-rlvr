@@ -205,7 +205,8 @@ def test_safer_8xa100_config_reduces_rollout_pressure_and_uses_root_policy_subca
     config_path = (
         Path(__file__).resolve().parents[3]
         / "configs"
-        / "rlm_rlvr"
+        / "exploratory"
+        / "early"
         / "qwen3_4b_instruct_sanjaya_medium_8xa100_40gb_budgeted.toml"
     )
 
@@ -236,7 +237,7 @@ def test_budgeted_configs_route_plain_llm_subcalls_to_root_policy_and_judge_to_v
         "qwen3_4b_instruct_sanjaya_medium_8xrtx6000ada_48gb_budgeted.toml",
     ]
     for config_name in config_names:
-        config_path = Path(__file__).resolve().parents[3] / "configs" / "rlm_rlvr" / config_name
+        config_path = Path(__file__).resolve().parents[3] / "configs" / "exploratory" / "early" / config_name
         config = tomllib.loads(config_path.read_text())
         train_args = config["orchestrator"]["env"][0]["args"]
         eval_args = config["orchestrator"]["eval"]["env"][0]["args"]

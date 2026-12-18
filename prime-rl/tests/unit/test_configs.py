@@ -175,7 +175,7 @@ def test_local_nccl_broadcast_splits_inference_servers(tmp_path):
     repo_root = Path(__file__).resolve().parents[3]
     config_path = (
         repo_root
-        / "configs/rlm_rlvr/full_ft/qwen3_4b_instruct_sanjaya_depth1_llmonly_fullft_lr1e-6_s150_8xa10080_bal35f40v1.toml"
+        / "configs/exploratory/full_ft_pilots/qwen3_4b_instruct_sanjaya_depth1_llmonly_fullft_lr1e-6_s150_8xa10080_bal35f40v1.toml"
     )
     config = cli(RLConfig, args=["@", config_path.as_posix(), "--dry-run"])
 

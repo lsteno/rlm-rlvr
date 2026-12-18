@@ -1,18 +1,32 @@
-
-# outputs from `prime eval run`
-./outputs
-./environments/*/outputs
+# Python / OS
 *.pyc
-.env
-*.log
+__pycache__/
+.venv/
 .DS_Store
-environments/*/uv.lock
+*.log
 
-# local large artifacts / datasets
-/core
+# Secrets
+.env
+service_account.json
+
+# Local data, run outputs and checkpoints (published on Hugging Face instead)
 /data/
+/core
+outputs/
+environments/*/outputs
+pipelines/rlm_traces/examples/outputs/
 *.parquet
 *.json
-outputs/rlm-rlvr-ondemand-full-h100x8-qwen35-9b-whole-dataset/checkpoints/step_10/trainer/.__0_0.distcp.D4TIEB0ufQ
-outputs/
-pipelines/rlm_traces/examples/outputs/
+environments/*/uv.lock
+
+# Local agent / Prime Lab workspace files (kept locally, not part of the thesis code)
+/.codex/
+/.prime/
+/AGENTS.md
+/CLAUDE.md
+/environments/AGENTS.md
+/configs/eval/
+/configs/gepa/
+/configs/prime-rl/
+/pyproject.toml
+/uv.lock
